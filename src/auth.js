@@ -17,6 +17,7 @@ function requireRole(...roles) {
 
 function pageGuard(allowedRoles) {
   return (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
     const u = req.session.user;
     if (!u) return res.redirect('/login.html');
     if (allowedRoles && !allowedRoles.includes(u.role)) return res.redirect(u.role === 'guest' ? '/portal.html' : '/dashboard.html');

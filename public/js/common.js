@@ -1,6 +1,8 @@
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+
 let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem('devtrack-theme') || 'dark'; } catch { }
 document.documentElement.dataset.theme = savedTheme;
@@ -75,7 +77,7 @@ async function initLayout() {
     </div>`;
   document.getElementById('logout').onclick = async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    location.href = '/login.html';
+    location.replace('/login.html');
   };
   const themeBtn = document.getElementById('theme-toggle');
   themeBtn.onclick = () => {
