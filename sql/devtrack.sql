@@ -122,8 +122,7 @@ CREATE TABLE Repository (
         ON UPDATE CASCADE ON DELETE SET NULL
 );
 
--- Commits imported from the GitHub REST API (Phase III). developer_id is NULL
--- when the GitHub author does not match an agency developer (e.g. a bot).
+-- Commits imported from the GitHub REST API (Phase III).
 CREATE TABLE CommitLog (
     commit_id      INT AUTO_INCREMENT PRIMARY KEY,
     repo_id        INT NOT NULL,
@@ -141,7 +140,6 @@ CREATE TABLE CommitLog (
 );
 
 -- Login accounts for the web application (Phase III roles: admin, user, guest).
--- A 'user' account belongs to a developer; a 'guest' account belongs to a client.
 CREATE TABLE AppUser (
     user_id        INT AUTO_INCREMENT PRIMARY KEY,
     username       VARCHAR(50) NOT NULL UNIQUE,
@@ -307,7 +305,6 @@ INSERT INTO CommitLog (repo_id, developer_id, sha, author_login, message, commit
 (6, 2,    'a3d5c1e4b9d6623f0e8a4c7b1d2e9f3a5c6b7d8e', 'mchen-dev',    'Add Button and Modal components','2026-07-05 11:00:00', 260,   0),
 (6, 6,    'b4e6d2f5c0e7734a1f9b5d8c2e3f0a4b6d7c8e9f', 'liamwalsh',    'Dark mode tokens',               '2026-10-30 14:40:00',  95,  12);
 
--- Password hashes below are placeholder bcrypt-format strings for sample data only.
 INSERT INTO AppUser (user_id, username, email, password_hash, role, developer_id, client_id, created_at) VALUES
 (1, 'emily.admin',  'emily@devtrack.agency',      '$2b$10$KIXQ1Yb7p9vA3m6H2sTqOe8wZr4LJ5cN0dF1gH7jK9lM3nP5qR7sS', 'admin', 5,    NULL, '2026-01-05 09:00:00'),
 (2, 'priya',        'priya@devtrack.agency',      '$2b$10$Lm2R8xC4vB6nZ1qW3eT5yUi7oP9aS0dF2gH4jK6lZ8xC1vB3nM5qW7', 'user',  1,    NULL, '2026-01-05 09:10:00'),
@@ -322,7 +319,6 @@ INSERT INTO AppUser (user_id, username, email, password_hash, role, developer_id
 -- =====================================================================
 
 -- View 1 (join of at least three tables):
--- Every project with its client and the full team assigned to it.
 CREATE OR REPLACE VIEW v1_project_team AS
 SELECT p.project_id,
        p.name                                   AS project_name,
@@ -337,8 +333,6 @@ JOIN ProjectAssignment pa ON pa.project_id = p.project_id
 JOIN Developer d          ON d.developer_id = pa.developer_id;
 
 -- View 2 (nested query with ANY/ALL, and GROUP BY):
--- Active (not completed) projects that have already used more hours than
--- at least one completed project used in total.
 CREATE OR REPLACE VIEW v2_active_projects_above_completed AS
 SELECT p.project_id,
        p.name           AS project_name,
@@ -359,8 +353,6 @@ HAVING SUM(tl.hours) > ANY (
 );
 
 -- View 3 (correlated nested query):
--- Tasks whose logged hours have gone over the original estimate.
--- The inner query refers to t.task_id from the outer query.
 CREATE OR REPLACE VIEW v3_tasks_over_estimate AS
 SELECT t.task_id,
        t.title,
@@ -377,10 +369,6 @@ WHERE t.estimated_hours < (
 );
 
 -- View 4 (FULL JOIN):
--- Developer workload: every developer and every task, including developers
--- with no tasks and tasks with no developer. MySQL has no FULL OUTER JOIN
--- keyword, so this uses the standard equivalent: a LEFT JOIN combined with
--- the unmatched rows of the RIGHT JOIN.
 CREATE OR REPLACE VIEW v4_developer_task_full AS
 SELECT d.developer_id,
        CONCAT(d.first_name, ' ', d.last_name) AS developer,
@@ -400,8 +388,6 @@ RIGHT JOIN Task t ON t.assigned_to = d.developer_id
 WHERE d.developer_id IS NULL;
 
 -- View 5 (nested queries with a set operation, UNION):
--- Follow-up list: developers who own an overdue unfinished task, combined
--- with the leads of projects that have an overdue invoice.
 CREATE OR REPLACE VIEW v5_follow_up_list AS
 SELECT CONCAT(d.first_name, ' ', d.last_name) AS person,
        d.email,
@@ -425,7 +411,6 @@ WHERE d.developer_id IN (
 );
 
 -- View 6: Project financial summary.
--- Budget against billable labour cost (hours x rate), amount invoiced and amount paid.
 CREATE OR REPLACE VIEW v6_project_financials AS
 SELECT p.project_id,
        p.name                                         AS project_name,
@@ -493,7 +478,6 @@ JOIN Client c  ON c.client_id = p.client_id
 WHERE i.status <> 'Paid';
 
 -- View 10: GitHub activity per repository (data imported from the GitHub API).
--- Internal repositories with no client project are kept through the LEFT JOIN.
 CREATE OR REPLACE VIEW v10_repo_activity AS
 SELECT r.repo_name,
        COALESCE(p.name, 'Internal')            AS project_name,

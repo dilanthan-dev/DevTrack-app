@@ -1,4 +1,3 @@
-// POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { query } = require('../db');
@@ -19,10 +18,8 @@ router.post('/login', wrap(async (req, res) => {
      LEFT JOIN Client c ON c.client_id = u.client_id
      WHERE u.username = ? OR u.email = ?`, [username, username]);
   const u = rows[0];
-  // Same message for a wrong username or password, so attackers cannot tell which one was wrong.
   if (!u || !(await bcrypt.compare(password, u.password_hash))) throw new AppError(401, 'Wrong username or password.');
 
-  // New session ID on login prevents session fixation.
   await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
   req.session.user = {
     id: u.user_id, username: u.username, role: u.role, name: u.display_name,

@@ -1,6 +1,3 @@
-// JSON endpoints for the dashboard charts and the client portal.
-//   GET /api/stats    dashboard numbers and chart data (admin, user)
-//   GET /api/portal   a client's own projects, tasks and invoices (guest)
 const express = require('express');
 const { query } = require('../db');
 const { AppError, wrap } = require('../errors');

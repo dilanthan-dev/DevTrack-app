@@ -1,5 +1,3 @@
-// One-time setup: creates the devtrack database (tables, sample data, 10 views)
-// from sql/devtrack.sql, then gives the demo accounts real bcrypt passwords.
 require('dotenv').config({ quiet: true });
 const fs = require('fs');
 const path = require('path');

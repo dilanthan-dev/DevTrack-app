@@ -1,4 +1,3 @@
-// DevTrack web application entry point.
 require('dotenv').config({ quiet: true });
 const path = require('path');
 const express = require('express');
@@ -17,10 +16,9 @@ app.use(session({
   secret: process.env.SESSION_SECRET || 'change-this-secret-in-.env',
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 4 }, // 4 hours
+  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 4 },
 }));
 
-// ---------- HTML pages (role-protected) ----------
 const pub = path.join(__dirname, 'public');
 const page = (file) => (req, res) => res.sendFile(path.join(pub, file));
 app.get('/', (req, res) => res.redirect(req.session.user ? (req.session.user.role === 'guest' ? '/portal.html' : '/dashboard.html') : '/login.html'));
@@ -31,9 +29,8 @@ app.get('/search.html', pageGuard(['admin', 'user']), page('search.html'));
 app.get('/github.html', pageGuard(['admin', 'user']), page('github.html'));
 app.get('/portal.html', pageGuard(['guest']), page('portal.html'));
 app.use(express.static(pub, { index: false }));
-app.use('/vendor', express.static(path.join(__dirname, 'node_modules', 'chart.js', 'dist'))); // Chart.js served locally, no internet needed
+app.use('/vendor', express.static(path.join(__dirname, 'node_modules', 'chart.js', 'dist')));
 
-// ---------- JSON API ----------
 app.get('/api/health', async (req, res) => {
   try { await db.ping(); res.json({ status: 'ok', database: 'connected' }); }
   catch { res.status(503).json({ status: 'error', database: 'unavailable' }); }

@@ -1,5 +1,3 @@
-// Dashboard: KPI cards and Chart.js charts, loaded with AJAX from /api/stats (which reads the MySQL views).
-// Chart colours come from the CSS theme variables, so they follow the light/dark switch.
 const charts = {};
 const themeColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const wholeMoney = (n) => '$' + Math.round(Number(n)).toLocaleString('en-CA');
@@ -23,7 +21,6 @@ function chart(id, config) {
       ...config.options?.plugins,
     },
   };
-  // Only bar and line charts get x/y axes. A doughnut must not have any.
   if (hasAxes) {
     const custom = config.options?.scales || {};
     options.scales = {};

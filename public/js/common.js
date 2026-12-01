@@ -1,12 +1,9 @@
-// Shared helpers used by every page: Fetch API wrapper, sidebar, toasts, table rendering.
-
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 let savedTheme = 'dark';
-try { savedTheme = localStorage.getItem('devtrack-theme') || 'dark'; } catch { /* storage blocked: use dark */ }
+try { savedTheme = localStorage.getItem('devtrack-theme') || 'dark'; } catch { }
 document.documentElement.dataset.theme = savedTheme;
-// The button names the action it performs: in dark mode it offers light mode, and the reverse.
 function themeButtonLabel() {
   return document.documentElement.dataset.theme === 'dark'
     ? '<span class="sym" aria-hidden="true">☀</span>Light mode'
@@ -14,11 +11,10 @@ function themeButtonLabel() {
 }
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  try { localStorage.setItem('devtrack-theme', theme); } catch { /* storage blocked: theme lasts until reload */ }
+  try { localStorage.setItem('devtrack-theme', theme); } catch { }
   document.dispatchEvent(new CustomEvent('devtrack-theme-change', { detail: theme }));
 }
 
-// AJAX helper: sends/receives JSON, throws an Error with the server's message and field details.
 async function api(path, options = {}) {
   const opts = { credentials: 'same-origin', headers: {}, ...options };
   if (opts.body && typeof opts.body !== 'string') {
@@ -51,7 +47,6 @@ function toast(message, type = 'info') {
   setTimeout(() => t.remove(), type === 'error' ? 6000 : 3500);
 }
 
-// ---------- sidebar ----------
 const NAV = [
   { href: '/dashboard.html', label: 'Dashboard', ico: '◫', roles: ['admin', 'user'] },
   { href: '/views.html', label: 'Reports', ico: '◷', roles: ['admin', 'user'] },
@@ -90,7 +85,6 @@ async function initLayout() {
   return meta;
 }
 
-// ---------- table rendering ----------
 const MONEY = new Set(['budget', 'amount', 'labour_cost', 'invoiced', 'paid', 'budget_remaining', 'hourly_rate', 'unpaid_amount']);
 const BADGES = {
   status: { Done: 'ok', Completed: 'ok', Paid: 'ok', 'In Progress': '', 'In Review': 'warn', 'To Do': 'grey', Planning: 'grey', 'On Hold': 'warn', Cancelled: 'bad', Overdue: 'bad', Sent: 'warn', Draft: 'grey' },
@@ -111,7 +105,6 @@ function cell(col, v) {
   return `<td>${esc(v)}</td>`;
 }
 
-// rows: array of objects. opts: { columns, actions(row) -> html, onSort(col), sort, dir }
 function renderTable(el, rows, opts = {}) {
   if (!rows.length) { el.innerHTML = '<div class="empty">No records match.</div>'; return; }
   const cols = opts.columns || Object.keys(rows[0]);

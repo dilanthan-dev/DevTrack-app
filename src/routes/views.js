@@ -1,12 +1,8 @@
-// The 10 views from Phase II, exposed as a JSON web service:
-//   GET /api/views          list of views the current role may run
-//   GET /api/views/:key     rows of one view
 const express = require('express');
 const { query } = require('../db');
 const { AppError, wrap } = require('../errors');
 const { requireRole } = require('../auth');
 
-// Whitelist: only these view names can ever be queried.
 const VIEWS = [
   { key: 'v1_project_team', title: 'Project teams', type: 'Join of 3+ tables', desc: 'Every project with its client and each developer assigned to it, with their role.', roles: ['admin', 'user'] },
   { key: 'v2_active_projects_above_completed', title: 'Active projects above a completed project', type: 'Nested query with ANY + GROUP BY', desc: 'Unfinished projects that have already logged more hours than at least one completed project used in total.', roles: ['admin', 'user'] },

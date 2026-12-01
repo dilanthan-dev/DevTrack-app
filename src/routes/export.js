@@ -1,6 +1,3 @@
-// Data export to CSV and PDF:
-//   GET /api/export/view/:key.csv|pdf        export one of the 10 views
-//   GET /api/export/data/:entity.csv|pdf     export a table, honouring the same search/filters as the list (?q=&status=...)
 const express = require('express');
 const PDFDocument = require('pdfkit');
 const { query } = require('../db');
@@ -23,7 +20,6 @@ function toCsv(rows) {
   return [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\r\n');
 }
 
-// Draws a simple paginated table with a repeated header row.
 function toPdf(res, title, subtitle, rows) {
   const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
   doc.pipe(res);
@@ -35,7 +31,6 @@ function toPdf(res, title, subtitle, rows) {
 
   const cols = Object.keys(rows[0]);
   const usable = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-  // Width of each column is proportional to its longest value (capped).
   const weights = cols.map((c) => Math.min(30, Math.max(c.length, ...rows.map((r) => String(r[c] ?? '').length))) + 2);
   const total = weights.reduce((a, b) => a + b, 0);
   const widths = weights.map((w) => (w / total) * usable);
@@ -73,7 +68,7 @@ function send(res, fmt, filename, title, rows) {
   if (fmt === 'csv') {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}.csv"`);
-    return res.send('﻿' + toCsv(rows)); // BOM so Excel reads UTF-8 correctly
+    return res.send('﻿' + toCsv(rows));
   }
   if (fmt === 'pdf') {
     res.setHeader('Content-Type', 'application/pdf');

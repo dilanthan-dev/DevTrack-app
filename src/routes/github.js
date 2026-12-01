@@ -1,8 +1,3 @@
-// External API integration: GitHub REST API (JSON).
-//   GET  /api/github/preview?owner=&repo=   fetch repo info live from GitHub (nothing saved)
-//   POST /api/github/sync                   fetch repo + latest commits from GitHub and SAVE them into Repository and CommitLog
-//   GET  /api/github/repos                  repositories stored in our database
-//   GET  /api/github/commits?repo_id=       commits stored in our database
 const express = require('express');
 const { pool, query } = require('../db');
 const { AppError, wrap } = require('../errors');
@@ -22,7 +17,7 @@ async function gh(path) {
   }
   if (res.status === 404) throw new AppError(404, 'GitHub says that repository does not exist (or it is private).');
   if (res.status === 403 || res.status === 429) throw new AppError(429, 'GitHub rate limit reached. Wait a few minutes, or add a GITHUB_TOKEN to .env.');
-  if (res.status === 409) return []; // empty repository has no commits
+  if (res.status === 409) return [];
   if (!res.ok) throw new AppError(502, `GitHub returned an error (${res.status}).`);
   return res.json();
 }
@@ -55,18 +50,14 @@ router.post('/sync', requireRole('admin'), wrap(async (req, res) => {
   checkNames(owner, repo);
   if (projectId !== null && !(Number.isInteger(projectId) && projectId > 0)) throw new AppError(400, 'Invalid project.');
 
-  // 1. Fetch from GitHub
   const info = await gh(`/repos/${owner}/${repo}`);
   const list = await gh(`/repos/${owner}/${repo}/commits?per_page=${limit}`);
-  // The list endpoint has no line counts, so fetch details for the newest 10 commits.
   const details = await Promise.all(list.slice(0, 10).map((c) => gh(`/repos/${owner}/${repo}/commits/${c.sha}`).catch(() => null)));
   const stats = new Map(details.filter(Boolean).map((d) => [d.sha, d.stats]));
 
-  // 2. Save into our database in one transaction
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    // Query 1: insert or update the repository row
     await conn.query(
       `INSERT INTO Repository (project_id, github_owner, repo_name, url, default_branch, is_private, last_synced)
        VALUES (?, ?, ?, ?, ?, ?, NOW())
@@ -75,11 +66,9 @@ router.post('/sync', requireRole('admin'), wrap(async (req, res) => {
       [projectId, info.owner.login, info.name, info.html_url, info.default_branch, info.private ? 1 : 0]);
     const [[{ repo_id: repoId }]] = await conn.query('SELECT repo_id FROM Repository WHERE github_owner = ? AND repo_name = ?', [info.owner.login, info.name]);
 
-    // Match GitHub authors to our developers by github_username
     const [devs] = await conn.query('SELECT developer_id, LOWER(github_username) AS gh FROM Developer WHERE github_username IS NOT NULL');
     const devMap = new Map(devs.map((d) => [d.gh, d.developer_id]));
 
-    // Query 2: insert each commit (skip ones we already have)
     let added = 0;
     for (const c of list) {
       const login = c.author?.login || c.commit?.author?.name || 'unknown';

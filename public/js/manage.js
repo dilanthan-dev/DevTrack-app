@@ -1,7 +1,3 @@
-// Manage data page: full CRUD for every entity, built from the field definitions served by /api/meta.
-// Features: live keyword search, filters (status, project, developer...), date range, sorting, paging,
-// dynamic add/edit forms with client-side validation, auto-fill suggestions, CSV/PDF export.
-
 let META, USER, KEY, E;
 const state = { q: '', filters: {}, from: '', to: '', sort: '', dir: 'asc', offset: 0, limit: 25, total: 0 };
 const lookups = {};
@@ -24,7 +20,6 @@ function queryString(extra = {}) {
   return p.toString();
 }
 
-// ---------- toolbar ----------
 async function buildToolbar() {
   const tb = document.getElementById('toolbar');
   const parts = [`<div class="grow"><label>Search</label><input id="q" placeholder="Keyword or ID..." value="${esc(state.q)}"></div>`];
@@ -48,7 +43,6 @@ async function buildToolbar() {
   document.getElementById('clear').onclick = () => { Object.assign(state, { q: '', filters: {}, from: '', to: '', sort: '', offset: 0 }); buildToolbar(); loadList(); };
 }
 
-// ---------- list ----------
 async function loadList() {
   const tableEl = document.getElementById('table');
   document.getElementById('csv').href = `/api/export/data/${KEY}.csv?${queryString()}`;
@@ -82,10 +76,8 @@ async function remove(id) {
   } catch (err) { toast(err.message, 'error'); }
 }
 
-// ---------- form ----------
 let editing = null;
 
-// Client-side validation, same rules as the server (the server checks again).
 function checkField(f, el) {
   const v = el.type === 'checkbox' ? el.checked : el.value.trim();
   const required = f.required || (f.requiredOnCreate && !editing);
@@ -144,7 +136,6 @@ async function fieldHtml(f) {
   return `<div class="field${full}" data-field="${f.name}"><label for="${id}">${esc(f.label)}${star}</label>${input}<div class="err"></div></div>`;
 }
 
-// Auto-fill suggestions from data already in the database (datalists) and smart defaults.
 async function fillSuggestions() {
   if (KEY === 'clients') {
     const { rows } = await api('/api/clients?limit=500');
@@ -158,7 +149,6 @@ async function fillSuggestions() {
 
 function wireAutofill() {
   const el = (n) => document.getElementById('in-' + n);
-  // Choosing a task in a time log fills in the developer assigned to that task.
   if (KEY === 'timelogs' && el('task_id')) {
     el('task_id').addEventListener('change', async (e) => {
       if (!e.target.value || USER.role === 'user') return;
@@ -166,7 +156,6 @@ function wireAutofill() {
       if (t && t.assigned_to && !el('developer_id').value) { el('developer_id').value = t.assigned_to; toast(`Developer filled in from the task: ${t.developer}.`); }
     });
   }
-  // Choosing a project for a new task or invoice suggests the project's due date.
   if ((KEY === 'tasks' || KEY === 'invoices') && el('project_id')) {
     el('project_id').addEventListener('change', async (e) => {
       if (!e.target.value || el('due_date').value) return;
@@ -192,8 +181,7 @@ async function openForm(id = null) {
     const v = id ? record[f.name] : f.default;
     if (f.type === 'bool') el.checked = id ? !!v : v !== false;
     else if (v !== undefined && v !== null && f.type !== 'password') el.value = v;
-    if (id && f.key) el.disabled = true; // primary key parts cannot change
-    // A developer can only log time for themselves.
+    if (id && f.key) el.disabled = true;
     if (KEY === 'timelogs' && f.name === 'developer_id' && USER.role === 'user') { el.value = USER.developer_id; el.disabled = true; }
     el.addEventListener('blur', () => setFieldError(f.name, checkField(f, el)));
     el.addEventListener('input', () => { if (document.querySelector(`[data-field="${f.name}"]`).classList.contains('invalid')) setFieldError(f.name, checkField(f, el)); });
@@ -239,7 +227,6 @@ async function save(e) {
   } finally { btn.disabled = false; }
 }
 
-// ---------- page setup ----------
 async function selectEntity(key) {
   KEY = key; E = META.entities[key];
   Object.assign(state, { q: '', filters: {}, from: '', to: '', sort: '', offset: 0 });

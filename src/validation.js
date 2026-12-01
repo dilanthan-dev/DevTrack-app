@@ -1,4 +1,3 @@
-// Server-side input validation. Every write goes through validate() before it reaches MySQL.
 const { AppError } = require('./errors');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -10,8 +9,6 @@ function isValidDate(s) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-// Returns { values, errors } where values are cleaned and converted to the right types.
-// mode is 'create' or 'update'. On update, fields that are missing are left unchanged.
 function validate(entity, body, mode) {
   const values = {};
   const errors = {};
@@ -27,7 +24,7 @@ function validate(entity, body, mode) {
     if (empty) {
       if (mode === 'create' && f.default) { values[f.name] = f.default(); continue; }
       if (required && (mode === 'create' || present)) errors[f.name] = `${f.label} is required.`;
-      else if (present && !required && f.type !== 'password') values[f.name] = null; // clear optional field
+      else if (present && !required && f.type !== 'password') values[f.name] = null;
       continue;
     }
 
@@ -75,7 +72,6 @@ function validate(entity, body, mode) {
     }
   }
 
-  // Cross-field rules, e.g. due date after start date.
   for (const r of entity.rules || []) {
     const a = values[r.after] ?? body[r.after];
     const b = values[r.before] ?? body[r.before];

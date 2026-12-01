@@ -1,9 +1,3 @@
-// Entity definitions drive the generic CRUD API, the server-side validation
-// and the dynamic forms on the frontend (served to the browser via /api/meta).
-//
-// Field types: string, text, email, url, int, decimal, date, enum, bool, fk, password
-// Permissions: which roles may read (list/get) and write (create/update) and delete.
-
 const today = () => new Date().toISOString().slice(0, 10);
 
 const entities = {
@@ -104,7 +98,7 @@ const entities = {
     listSql: "SELECT tl.*, t.title AS task, CONCAT(d.first_name, ' ', d.last_name) AS developer FROM TimeLog tl JOIN Task t ON t.task_id = tl.task_id JOIN Developer d ON d.developer_id = tl.developer_id",
     search: ['t.title', 'tl.note', 'd.first_name', 'd.last_name'],
     alias: 'tl', dateField: 'tl.work_date',
-    ownerField: 'developer_id', // a 'user' may only create or edit their own time logs
+    ownerField: 'developer_id',
     fields: [
       { name: 'task_id', label: 'Task', type: 'fk', ref: 'tasks', required: true },
       { name: 'developer_id', label: 'Developer', type: 'fk', ref: 'developers', required: true },
@@ -153,7 +147,6 @@ const entities = {
   },
 };
 
-// The parts of the config the browser needs to build forms (no SQL).
 function publicMeta(role) {
   const out = {};
   for (const [key, e] of Object.entries(entities)) {

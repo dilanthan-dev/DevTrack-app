@@ -1,10 +1,3 @@
-// Generic REST CRUD for every entity in entities.js:
-//   GET    /api/:entity            list, with search (?q=), filters (?status=...), date range (?from=&to=), sort and paging
-//   GET    /api/:entity/:id        one record (composite keys use "1-2")
-//   POST   /api/:entity            create
-//   PUT    /api/:entity/:id        update
-//   DELETE /api/:entity/:id        delete
-//   GET    /api/lookup/:entity     {id, label} pairs for form dropdowns
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { query } = require('../db');
@@ -25,14 +18,12 @@ function getEntity(req, action) {
   return e;
 }
 
-// Turns "4" or "1-2" into a WHERE clause on the primary key column(s).
 function pkWhere(e, idParam) {
   const parts = String(idParam).split('-');
   if (parts.length !== e.pk.length || parts.some((p) => !/^\d+$/.test(p))) throw new AppError(400, 'Invalid record id.');
   return { sql: e.pk.map((k) => `${e.alias}.${k} = ?`).join(' AND '), params: parts.map(Number) };
 }
 
-// Builds the filtered list query used by both the list endpoint and the exports.
 function buildList(e, q) {
   const where = [];
   const params = [];
@@ -53,7 +44,6 @@ function buildList(e, q) {
     if (q.to) { if (!isValidDate(q.to)) throw new AppError(400, 'To date must be YYYY-MM-DD.'); where.push(`${e.dateField} <= ?`); params.push(q.to); }
   }
   let sql = e.listSql + (where.length ? ` WHERE ${where.join(' AND ')}` : '');
-  // Sorting only on known column names (never raw user input in SQL).
   const sortable = new Set([...e.columns, ...e.pk]);
   if (q.sort && sortable.has(q.sort)) sql += ` ORDER BY \`${q.sort}\` ${q.dir === 'desc' ? 'DESC' : 'ASC'}`;
   else sql += ` ORDER BY ${e.orderBy || e.pk.map((k) => `${e.alias}.${k}`).join(', ')}`;
@@ -85,7 +75,6 @@ router.get('/:entity/:id', wrap(async (req, res) => {
   res.json(rows[0]);
 }));
 
-// A developer ('user' role) may only log time for themselves.
 function enforceOwner(e, req, values) {
   const u = req.session.user;
   if (e.ownerField && u.role === 'user') {
@@ -120,7 +109,7 @@ router.put('/:entity/:id', wrap(async (req, res) => {
   const e = getEntity(req, 'write');
   const w = pkWhere(e, req.params.id);
   const values = validate(e, req.body, 'update');
-  e.pk.forEach((k) => delete values[k]); // keys cannot be changed
+  e.pk.forEach((k) => delete values[k]);
   if (e.ownerField && req.session.user.role === 'user') {
     const [own] = await query(`SELECT ${e.ownerField} AS owner FROM ${e.table} ${e.alias} WHERE ${w.sql}`, w.params);
     if (own && own.owner !== req.session.user.developer_id) throw new AppError(403, 'You can only edit your own time logs.');

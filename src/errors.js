@@ -1,5 +1,3 @@
-// Central error handling: turns database, validation and API errors into clear JSON responses.
-
 class AppError extends Error {
   constructor(status, message, details) {
     super(message);
@@ -8,10 +6,8 @@ class AppError extends Error {
   }
 }
 
-// Wraps async route handlers so thrown errors reach the error middleware.
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-// Maps MySQL error codes to HTTP status codes and readable messages.
 function mapDbError(err) {
   switch (err.code) {
     case 'ECONNREFUSED':

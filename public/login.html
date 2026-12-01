@@ -59,7 +59,6 @@
       document.getElementById('password').value = b.dataset.p;
       setErr('username'); setErr('password');
     });
-    // If already logged in, skip the login page.
     fetch('/api/auth/me').then((r) => r.ok && r.json()).then((d) => { if (d && d.user) location.href = '/'; });
 
     form.onsubmit = async (e) => {
